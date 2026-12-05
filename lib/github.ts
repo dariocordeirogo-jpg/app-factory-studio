@@ -59,13 +59,64 @@ export async function createRepo(
   return { owner: body.owner.login, repo: name, url: body.html_url ?? `https://github.com/${body.full_name}` };
 }
 
+/**
+ * Returns the SHA of the branch head, or null when the branch does not exist
+ * (404) or the repository is still completely empty (409).
+ */
+async function getHeadCommit(token: string, owner: string, repo: string, branch: string): Promise<string | null> {
+  const response = await fetch(`${GITHUB_API}/repos/${owner}/${repo}/git/ref/heads/${branch}`, {
+    headers: headers(token),
+  });
+  if (response.status === 404 || response.status === 409) return null;
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const body = (await response.json()) as { message?: string };
+      detail = body.message ?? "";
+    } catch {
+      detail = response.statusText;
+    }
+    throw new Error(`GitHub API ${response.status}: ${detail}`);
+  }
+  const body = (await response.json()) as { object?: { sha?: string } };
+  return body.object?.sha ?? null;
+}
+
+/**
+ * Seeds an empty repository with an initial commit via the Contents API.
+ * The Git Data API refuses to create refs on a repository with no commits
+ * (409 "Git Repository is empty"), so the first commit must come from here.
+ * We seed with README.md, which the generated project always overwrites.
+ */
+async function seedEmptyRepo(token: string, owner: string, repo: string, branch: string): Promise<string> {
+  const response = await githubFetch(`/repos/${owner}/${repo}/contents/README.md`, token, {
+    method: "PUT",
+    body: JSON.stringify({
+      message: "Initialize repository",
+      content: Buffer.from(`# ${repo}\n\nInitialized by App Factory Studio.\n`, "utf-8").toString("base64"),
+      branch,
+    }),
+  });
+  const body = (await response.json()) as { commit?: { sha?: string } };
+  if (!body.commit?.sha) throw new Error("Failed to initialize empty repository.");
+  return body.commit.sha;
+}
+
 export async function pushFiles(
   token: string,
   owner: string,
   repo: string,
   files: { path: string; content: string }[],
   commitMessage: string,
+  branch = "main",
 ): Promise<string> {
+  let head = await getHeadCommit(token, owner, repo, branch);
+  if (!head) head = await seedEmptyRepo(token, owner, repo, branch);
+
+  const headCommitResponse = await githubFetch(`/repos/${owner}/${repo}/git/commits/${head}`, token);
+  const headCommit = (await headCommitResponse.json()) as { tree?: { sha?: string } };
+  if (!headCommit.tree?.sha) throw new Error("Failed to read base tree.");
+
   const tree: { path: string; mode: "100644"; type: "blob"; sha: string }[] = [];
 
   for (const file of files) {
@@ -80,22 +131,30 @@ export async function pushFiles(
 
   const treeResponse = await githubFetch(`/repos/${owner}/${repo}/git/trees`, token, {
     method: "POST",
-    body: JSON.stringify({ tree }),
+    body: JSON.stringify({ base_tree: headCommit.tree.sha, tree }),
   });
   const treeBody = (await treeResponse.json()) as { sha?: string };
   if (!treeBody.sha) throw new Error("Failed to create git tree.");
 
   const commitResponse = await githubFetch(`/repos/${owner}/${repo}/git/commits`, token, {
     method: "POST",
-    body: JSON.stringify({ message: commitMessage, tree: treeBody.sha, parents: [] }),
+    body: JSON.stringify({ message: commitMessage, tree: treeBody.sha, parents: [head] }),
   });
   const commit = (await commitResponse.json()) as { sha?: string };
-  if (!commit.sha) throw new Error("Failed to create root commit.");
+  if (!commit.sha) throw new Error("Failed to create commit.");
 
-  await githubFetch(`/repos/${owner}/${repo}/git/refs`, token, {
-    method: "POST",
-    body: JSON.stringify({ ref: "refs/heads/main", sha: commit.sha }),
-  });
+  const refExists = await getHeadCommit(token, owner, repo, branch);
+  if (refExists) {
+    await githubFetch(`/repos/${owner}/${repo}/git/refs/heads/${branch}`, token, {
+      method: "PATCH",
+      body: JSON.stringify({ sha: commit.sha, force: true }),
+    });
+  } else {
+    await githubFetch(`/repos/${owner}/${repo}/git/refs`, token, {
+      method: "POST",
+      body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: commit.sha }),
+    });
+  }
 
   return commit.sha;
 }
