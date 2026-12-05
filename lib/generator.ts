@@ -83,8 +83,8 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
-  google_mobile_ads: ^5.2.0
-  purchases_flutter: ^8.2.1
+  google_mobile_ads: ^9.2.0
+  purchases_flutter: ^12.1.0
   yaml: ^3.1.2
 
 dev_dependencies:
