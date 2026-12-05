@@ -611,6 +611,7 @@ class ProGate extends StatelessWidget {
 function genPaywall(): string {
   return `import 'package:flutter/material.dart';
 
+import '../core/config.dart';
 import '../core/services.dart';
 
 class PaywallScreen extends StatefulWidget {
@@ -1001,6 +1002,9 @@ jobs:
 
       - name: Materialize Flutter platforms
         run: flutter create . --org com.yourco --project-name ${pkg}
+
+      - name: Remove template widget test
+        run: rm -f test/widget_test.dart
 
       - name: Resolve dependencies
         run: flutter pub get
