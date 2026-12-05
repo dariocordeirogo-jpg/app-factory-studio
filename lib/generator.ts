@@ -62,6 +62,7 @@ export function generateProject(manifest: AppManifest, rawYaml: string): Generat
     add(`lib/features/${snakeCase(screen.name)}/${snakeCase(screen.name)}_screen.dart`, genScreen(manifest, screen, screens, home));
   }
   add("test/config_test.dart", genConfigTest(pkg));
+  add(".github/workflows/android-apk.yml", genAndroidApkWorkflow(pkg));
   add("README.md", genReadme(manifest, pkg));
   add("docs/store-checklist.md", genStoreChecklist(manifest));
 
@@ -968,5 +969,53 @@ function genStoreChecklist(manifest: AppManifest): string {
 
 - One developer account is a single point of failure. Ship real differences between apps: function, design, listing copy.
 - Record every store submission outcome against this checklist.
+`;
+}
+
+function genAndroidApkWorkflow(pkg: string): string {
+  return `# Builds a release APK on every push to main and uploads it as a workflow artifact.
+# Download it from the Actions tab -> latest run -> Artifacts -> app-release-apk.
+# Install on an Android device: enable "Install unknown apps" for your file
+# manager, then open the APK. No Google Play account needed for local testing.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Materialize Flutter platforms
+        run: flutter create . --org com.yourco --project-name ${pkg}
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-warnings --no-fatal-infos
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
 `;
 }
