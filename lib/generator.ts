@@ -1004,23 +1004,12 @@ jobs:
       - name: Materialize Flutter platforms
         run: flutter create . --org com.yourco --project-name ${pkg}
 
-      - name: Disable Android lint in release build (lint crashes on current AGP)
+      - name: Disable Android lint in release build
         run: |
-          python3 - <<'PYEOF'
-          import pathlib
-          kts = pathlib.Path('android/app/build.gradle.kts')
-          groovy = pathlib.Path('android/app/build.gradle')
-          target = kts if kts.exists() else groovy
-          text = target.read_text()
-          if 'lint {' not in text:
-              if target == kts:
-                  block = 'lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n\n    '
-              else:
-                  block = 'lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n\n    '
-              text = text.replace('android {', 'android {\n    ' + block, 1)
-              target.write_text(text)
-              print('lint disabled in', target)
-          PYEOF
+          F=android/app/build.gradle.kts
+          [ -f "$F" ] || F=android/app/build.gradle
+          grep -q "checkReleaseBuilds" "$F" || perl -0pi -e 's/android \{/android {\\n    lint {\\n        checkReleaseBuilds = false\\n        abortOnError = false\\n    }\\n/' "$F"
+          grep -q "checkReleaseBuilds" "$F" && echo "lint disabled in $F"
 
       - name: Remove template widget test
         run: rm -f test/widget_test.dart
