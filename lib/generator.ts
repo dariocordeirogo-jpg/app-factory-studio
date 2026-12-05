@@ -358,7 +358,8 @@ class Entitlements extends ChangeNotifier {
       if (match == null) {
         return false;
       }
-      final customer = await Purchases.purchasePackage(match);
+      final result = await Purchases.purchasePackage(match);
+      final customer = result.customerInfo;
       _pro = _hasEntitlement(customer);
       notifyListeners();
       return _pro;
