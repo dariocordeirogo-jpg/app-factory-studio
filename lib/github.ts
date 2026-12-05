@@ -63,6 +63,36 @@ export async function createRepo(
  * Returns the SHA of the branch head, or null when the branch does not exist
  * (404) or the repository is still completely empty (409).
  */
+export interface GitHubRepoInfo {
+  fullName: string;
+  htmlUrl: string;
+}
+
+export async function getRepo(token: string, owner: string, repo: string): Promise<GitHubRepoInfo | null> {
+  const response = await fetch(`${GITHUB_API}/repos/${owner}/${repo}`, { headers: headers(token) });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const body = (await response.json()) as { message?: string };
+      detail = body.message ?? "";
+    } catch {
+      detail = response.statusText;
+    }
+    throw new Error(`GitHub API ${response.status}: ${detail}`);
+  }
+  const body = (await response.json()) as { full_name?: string; html_url?: string };
+  if (!body.full_name) return null;
+  return { fullName: body.full_name, htmlUrl: body.html_url ?? `https://github.com/${body.full_name}` };
+}
+
+/**
+ * True when the repository has no commits yet (no branch or empty repo).
+ */
+export async function isRepoEmpty(token: string, owner: string, repo: string, branch = "main"): Promise<boolean> {
+  return (await getHeadCommit(token, owner, repo, branch)) === null;
+}
+
 async function getHeadCommit(token: string, owner: string, repo: string, branch: string): Promise<string | null> {
   const response = await fetch(`${GITHUB_API}/repos/${owner}/${repo}/git/ref/heads/${branch}`, {
     headers: headers(token),
