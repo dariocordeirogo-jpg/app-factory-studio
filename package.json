@@ -1,0 +1,27 @@
+{
+  "name": "app-factory-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Generate Flutter apps with RevenueCat subscriptions and AdMob from an app.yaml build brief, and publish each app to a GitHub repository.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0",
+    "next": "^15.1.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  }
+}
