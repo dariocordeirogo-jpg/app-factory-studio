@@ -92,6 +92,7 @@ export default function Home() {
       <header className="site">
         <h1>App Factory Studio</h1>
         <span className="badge">build brief → Flutter app → GitHub</span>
+        <a className="badge" href="/pornrock">PornRock CMS</a>
       </header>
       <main>
         <p className="note">
