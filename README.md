@@ -1,5 +1,12 @@
 # App Factory Studio
 
+## PornRock module
+
+An independent, English-language licensed-media CMS is available at `/pornrock`, with administration at `/pornrock/admin/login`. It includes private uploads, rights/consent record references, independent moderation, role-based admin access, an 18+ self-attestation gate, official API allowlisting, and an optional defensive URL denylist. It does not include scraping, adult media, active providers, or credentials.
+
+See `docs/pornrock/OPERATIONS.md` for setup and production limits, `PROVIDER-API.md` for authorized integrations, `AGPL-COMPLIANCE.md` for the Hentai-Park license review, and `DENYLIST.md` for the MIT-licensed blocking snapshot. The age gate is not a substitute for legally required age assurance, and the local JSON/filesystem store is not a multi-instance production database.
+
+
 Generate a complete Flutter app from an `app.yaml` build brief, with a RevenueCat
 subscription paywall and an AdMob wrapper, and publish each app as a new GitHub
 repository. Built for the daily app factory pipeline: one brief in, one shippable

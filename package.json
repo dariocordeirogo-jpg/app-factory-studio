@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test:pornrock": "node -r ./tests/pornrock/register.cjs --test tests/pornrock/*.test.cjs",
+    "pornrock:password": "node scripts/hash-password.mjs",
+    "pornrock:denylist": "node scripts/import-denylist.mjs"
   },
   "dependencies": {
     "js-yaml": "^4.1.0",

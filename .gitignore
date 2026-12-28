@@ -4,3 +4,8 @@ out
 .env*.local
 .vercel
 *.tsbuildinfo
+.pornrock-data/
+.test-build/
+.env
+.env.*
+!.env.example
